@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Takeover Premium Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+/* VOICE work: a banker's comps page, exact and quiet
+   IDEA the valuation "football field" from a fairness opinion, applied to the premium
+   PICTURE live football field: model band vs similar deals vs sector vs all deals
+   COLOUR stone ground, white panels, black ink, one brick accent for "this deal"
+   TYPE Schibsted Grotesk throughout, weight carries hierarchy
+   LAYOUT inputs left, result + field right; stacks to title, result, inputs on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#221f1c);--ink:light-dark(#141210,#efeae4);--mute:light-dark(#5e5852,#a8a097);--rule:light-dark(#d4cfc8,#3a3530);--acc:light-dark(#c8371e,#e8573c);--acc-soft:light-dark(#f3c9bf,#5a2a20);--neu:light-dark(#8a847c,#8f877e);--neu-soft:light-dark(#e4e0da,#36312c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800}
+a{color:inherit}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+.mute{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:4px;font-size:13px;line-height:1.35;max-width:260px;opacity:0;transition:opacity .12s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;margin-bottom:22px}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:800}
+.lede{max-width:62ch;margin:10px 0 0;font-size:17px}
+.stamp{font-size:13px;text-align:right}
+.tool{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.ctl{padding:20px;display:grid;gap:16px}
+.ctl label,.lab{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+select,input[type=number],input[type=search]{font:inherit;font-size:16px;width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--ink);min-height:44px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{flex:1 1 auto;font:inherit;font-size:14px;min-height:44px;padding:6px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+.sizerow{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:center}
+.ctl .chk{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:400;margin:0;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button,.ghost{font:inherit;font-size:13px;padding:6px 10px;min-height:36px;border:1px dashed var(--neu);border-radius:4px;background:none;color:var(--ink);cursor:pointer}
+.out{padding:20px 22px}
+.res{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+.big{font-size:clamp(60px,9vw,104px);font-weight:800;line-height:.95;letter-spacing:-.04em;color:var(--acc)}
+.band80{font-size:17px}
+.why{margin:6px 0 0;font-size:15px}
+.ff{margin-top:18px}
+.ffrow{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:12px;align-items:center;min-height:46px;border-top:1px solid var(--rule)}
+.ffrow .nm{font-size:14px;line-height:1.25}
+.ffrow .nm b{display:block}
+.trk{position:relative;height:30px}
+.trk .bar{position:absolute;top:9px;height:12px;border-radius:2px}
+.trk .tk{position:absolute;top:4px;width:3px;height:22px;margin-left:-1.5px;background:var(--ink);border-radius:1px}
+.trk .dot{position:absolute;top:10px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:2px solid var(--panel);cursor:default}
+.trk .dot::after{content:"";position:absolute;inset:-8px}
+.axis{position:relative;height:22px;margin-left:182px;font-size:12px}
+.axis span{position:absolute;transform:translateX(-50%);color:var(--mute)}
+.grid0{position:absolute;top:0;bottom:0;width:1px;background:var(--rule)}
+.bottom{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.sim h3,.contrib h3{font-size:15px;margin:0 0 8px}
+.sim ol{margin:0;padding:0;list-style:none}
+.sim li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:6px 0;border-top:1px solid var(--rule);font-size:14px}
+#contrib>div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--rule);font-size:14px}
+#contrib .tot{font-weight:800;border-top:2px solid var(--ink)}
+.px{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px;align-items:end;margin-top:14px}
+.err{color:var(--acc);font-weight:700}
+.mini{display:none}
+@media(max-width:860px){.mini{display:block;position:sticky;bottom:0;z-index:2;margin:0 -20px -20px;padding:10px 20px;background:var(--ink);color:var(--panel);font-weight:700;border-radius:0 0 6px 6px;order:9}}
+@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr)}.tool .out{order:-1}.bottom{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ffrow{grid-template-columns:minmax(0,1fr);gap:0;padding-top:6px}.axis{margin-left:0}.stamp{text-align:left}}
+</style>
+<section class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Takeover premium predictor</h1>
+    <p class="lede">How much above the pre-deal share price will a buyer pay? Set the deal's terms and the model, fitted on real US deals, gives a premium and a range, set against comparable transactions.</p>
+   </div>
+   <div class="stamp mute" id="stamp">Loading model…</div>
+  </div>
+  <div class="tool">
+   <form class="panel ctl" id="form" autocomplete="off">
+    <div><span class="lab">Start from a typical deal</span>
+     <div class="presets" id="presets">
+      <button type="button" data-p="bio">Pharma buys biotech</button>
+      <button type="button" data-p="pe">PE takes SaaS private</button>
+      <button type="button" data-p="oil">All-stock oil merger</button>
+      <button type="button" data-p="bank">Bank merger</button>
+     </div></div>
+    <div><label for="sector">Target's sector</label>
+     <select id="sector">
+      <option value="biopharma">Biotech / pharma</option><option value="healthcare">Medtech / healthcare services</option>
+      <option value="tech">Software / tech</option><option value="financials">Banks / financials</option>
+      <option value="energy">Energy</option><option value="consumer">Consumer / food</option>
+      <option value="industrials">Industrials</option>
+     </select></div>
+    <div><span class="lab" id="lb-buyer">Buyer</span><div class="seg" role="group" aria-labelledby="lb-buyer" id="buyer">
+     <button type="button" data-v="strategic">Strategic company</button><button type="button" data-v="financial">PE sponsor</button></div></div>
+    <div><span class="lab" id="lb-cons">Paid in</span><div class="seg" role="group" aria-labelledby="lb-cons" id="cons">
+     <button type="button" data-v="cash">Cash</button><button type="button" data-v="stock">Stock</button><button type="button" data-v="mixed">Cash + stock</button></div></div>
+    <div><label for="size">Deal value ($ billions)</label>
+     <div class="sizerow"><input type="range" id="size" min="0" max="1000" step="1" aria-label="Deal value slider"><input type="number" id="sizen" min="0.05" max="100" step="0.1" aria-label="Deal value in billions"></div></div>
+    <label class="chk" for="cvr"><input type="checkbox" id="cvr"> Includes a contingent value right (CVR)</label>
+    <div><span class="lab" id="lb-era">Rate environment</span><div class="seg" role="group" aria-labelledby="lb-era" id="era">
+     <button type="button" data-v="1">After 2022 hikes</button><button type="button" data-v="0">Pre-2022 cheap money</button></div></div>
+    <div class="mini" id="mini" aria-hidden="true"></div>
+    <div class="presets"><button type="button" class="ghost" id="reset">Reset</button><button type="button" class="ghost" id="copy">Copy result</button><span id="copied" class="mute" style="font-size:13px;align-self:center"></span></div>
+   </form>
+   <div class="panel out" aria-live="polite">
+    <div class="res"><div class="big num" id="big">–</div>
+     <div><div class="band80" id="band80"></div><p class="why mute" id="why"></p></div></div>
+    <div class="ff" id="ff" role="img" aria-label="Football field of premium ranges"></div>
+    <div class="axis" id="axis"></div>
+    <div class="px"><div><label for="price" class="lab">Target's undisturbed share price ($)</label><input type="number" id="price" min="0" step="0.01" placeholder="e.g. 40"></div>
+     <div id="pxout" class="mute" style="font-size:15px">Enter a price to see the implied offer per share.</div></div>
+    <div class="bottom">
+     <div class="sim"><h3>Most similar past deals</h3><ol id="sim"></ol></div>
+     <div class="contrib"><h3>How the estimate is built</h3><div id="contrib"></div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;margin-top:18px}
+.coef{padding:18px 20px}
+.crow{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr) 92px;gap:12px;align-items:center;min-height:42px;border-top:1px solid var(--rule);font-size:14px;line-height:1.25}
+.crow .trk{height:24px}
+.ci{position:absolute;top:11px;height:2px;background:currentColor}
+.cdot{position:absolute;top:6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:currentColor;border:2px solid var(--panel)}
+.zero{position:absolute;top:0;bottom:0;width:1px;background:var(--ink)}
+.cval{text-align:right}
+.note{font-size:14px;margin:12px 0 0;max-width:70ch}
+.fit{padding:18px 20px}
+.mrow{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 64px;gap:10px;align-items:center;min-height:36px;font-size:14px}
+.mbar{height:14px;border-radius:0 3px 3px 0;background:var(--neu)}
+.fig{position:relative;height:300px;margin-top:14px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#caxis{margin:0!important}.crow{grid-template-columns:minmax(0,1fr) 80px}.crow .trk{grid-column:1/-1;grid-row:2}.mrow{grid-template-columns:minmax(0,120px) minmax(0,1fr) 56px}}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2 id="drivers">What moves the premium</h2>
+  <p class="note mute">Each row is a regression coefficient: the change in (1 + premium) when that condition holds, all else equal. Lines are 95% confidence intervals; brick rows are distinguishable from zero at the 10% level.</p>
+  <div class="two">
+   <div class="panel coef"><div id="coefs"></div><div class="axis" id="caxis" style="margin-left:222px;margin-right:104px"></div>
+    <p class="note mute" id="coefnote"></p></div>
+   <div class="panel fit">
+    <h3 style="margin:0 0 4px;font-size:15px">Out-of-sample error, premium points (lower is better)</h3>
+    <div id="models"></div>
+    <div class="fig" id="scat"><svg id="sv" aria-label="Predicted versus actual premium for each deal"></svg></div>
+    <p class="note mute" id="scatnote">Each dot is a deal, predicted by a model that never saw it. Dots on the diagonal are perfect calls.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 10px}
+.tools input{max-width:280px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:inherit;font-size:13px;min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:13px;padding:10px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+th button{font:inherit;font-weight:700;background:none;border:0;color:inherit;cursor:pointer;padding:0}
+td{padding:8px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.r,th.r{text-align:right}
+tr.ex td{color:var(--mute)}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+.method{columns:2 340px;column-gap:40px;font-size:15px;margin-top:14px}
+.method p{margin:0 0 12px;break-inside:avoid}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>The deals behind the model</h2>
+  <div class="tools"><input type="search" id="q" placeholder="Search target or buyer" aria-label="Search deals"><div class="chips" id="chips"></div><span class="mute" id="count" style="font-size:13px"></span></div>
+  <div class="panel scroll"><table class="stack" id="tbl"><thead><tr>
+   <th><button data-k="announce_date">Announced</button></th><th><button data-k="target">Target</button></th><th><button data-k="acquirer">Buyer</button></th>
+   <th><button data-k="sector">Sector</button></th><th><button data-k="consideration">Paid in</button></th><th class="r"><button data-k="deal_value_bn">Value $bn</button></th>
+   <th class="r"><button data-k="premium_pct">Premium</button></th><th class="r"><button data-k="pred_ols_pct">Model</button></th><th>Measured vs</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+  <h2 style="margin-top:40px">Method and limits</h2>
+  <div class="method" id="method">
+   <p><b>Data.</b> US-listed public targets, 2018 to 2025, compiled from deal announcements, press coverage and SEC filings. Each row links to its source, and the notes give the reference date and any other premium the release quotes.</p>
+   <p><b>Target.</b> The headline premium the parties announced. Most are measured against the last close before the announcement or before leaks; a few against multi-day averages. Mixing bases adds noise; the scraper records the basis so you can filter.</p>
+   <p><b>Model.</b> Ordinary least squares on log(1 + premium), with robust (HC3) standard errors. Gradient boosting on the same features is reported as a benchmark; with this few deals it overfits and does worse out of sample.</p>
+   <p><b>Range.</b> The band is the 10th to 90th percentile of the model's errors on deals it was not trained on (repeated 5-fold cross-validation), so it reflects how wrong the model has actually been.</p>
+   <p><b>Limits.</b> Premiums depend on things not in the data: how far the stock had already fallen, bidding contests, synergies, and leaks. Biotech dominates the sample. Treat the output as a starting point for a comps discussion, not a fairness opinion.</p>
+   <p><b>Code.</b> The Python package scrapes EDGAR merger proxies and tender-offer filings, validates and fits the data, and writes the coefficients this page reads at runtime.</p>
+  </div>
+ </div>
+</section>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script id="model-core">
+// Pure prediction code. tests/test_parity.py runs this block in Node and checks it matches Python.
+window.DealModel = (() => {
+  const SECTOR_GROUP = {biopharma:"biopharma", healthcare:"healthcare", tech:"tech", financials:"other", energy:"other", consumer:"other", industrials:"other", other:"other"};
+  const pct = z => 100 * (Math.exp(z) - 1);
+  function encode(m, d) {
+    const g = SECTOR_GROUP[d.sector] || "other";
+    return {
+      sector_biopharma: +(g === "biopharma"), sector_healthcare: +(g === "healthcare"), sector_other: +(g === "other"),
+      buyer_financial: +(d.buyer_type === "financial"),
+      consideration_stock: +(d.consideration === "stock"), consideration_mixed: +(d.consideration === "mixed"),
+      has_cvr: +(Number(d.cvr) === 1),
+      log_value_c: Math.log(d.deal_value_bn) - m.value_center_log,
+      high_rate_era: +(Number(d.high_rate_era) === 1)
+    };
+  }
+  function predict(m, d) {
+    const x = encode(m, d);
+    let eta = m.intercept;
+    for (const f of m.features) eta += m.coefficients[f] * x[f];
+    const q = m.interval;
+    return {eta, x, pct: pct(eta), lo: pct(eta + q.q10), hi: pct(eta + q.q90), lo50: pct(eta + q.q25), hi50: pct(eta + q.q75)};
+  }
+  return {SECTOR_GROUP, encode, predict, pct};
+})();
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f0 = v => (v >= 0 ? "" : "−") + Math.abs(Math.round(v)) + "%";
+const sgn = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "%";
+const SECT = {biopharma:"Biotech / pharma", healthcare:"Medtech / healthcare", tech:"Software / tech", financials:"Financials", energy:"Energy", consumer:"Consumer", industrials:"Industrials"};
+const DM = window.DealModel;
+const DEF = {sector:"biopharma", buyer:"strategic", cons:"cash", value:2.5, cvr:false, era:"1"};
+const PRESETS = {bio:{sector:"biopharma", buyer:"strategic", cons:"cash", value:2.5, cvr:false, era:"1"},
+  pe:{sector:"tech", buyer:"financial", cons:"cash", value:5, cvr:false, era:"1"},
+  oil:{sector:"energy", buyer:"strategic", cons:"stock", value:25, cvr:false, era:"1"},
+  bank:{sector:"financials", buyer:"strategic", cons:"stock", value:2, cvr:false, era:"1"}};
+let st = {...DEF};
+try { st = {...DEF, ...JSON.parse(localStorage.getItem("dp-inputs") || "{}")}; } catch (e) {}
+let M = null, D = [], last = null;
+
+const tip = $("#tip");
+function showTip(el, text) {
+  tip.textContent = text; const r = el.getBoundingClientRect();
+  tip.style.opacity = 1;
+  const x = Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2));
+  tip.style.left = x + "px"; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + "px";
+}
+const hideTip = () => { tip.style.opacity = 0; };
+document.addEventListener("pointerover", e => { const t = e.target.closest("[data-tip]"); if (t) showTip(t, t.dataset.tip); });
+document.addEventListener("pointerout", e => { if (e.target.closest("[data-tip]")) hideTip(); });
+document.addEventListener("focusin", e => { const t = e.target.closest("[data-tip]"); if (t) showTip(t, t.dataset.tip); });
+document.addEventListener("focusout", hideTip);
+
+const LMIN = Math.log(0.05), LMAX = Math.log(100);
+const toSlider = v => Math.round((Math.log(v) - LMIN) / (LMAX - LMIN) * 1000);
+const fromSlider = s => +Math.exp(LMIN + s / 1000 * (LMAX - LMIN)).toPrecision(2);
+
+function syncForm() {
+  $("#sector").value = st.sector; $("#cvr").checked = st.cvr;
+  $("#size").value = toSlider(st.value); $("#sizen").value = st.value;
+  for (const [id, k] of [["#buyer", "buyer"], ["#cons", "cons"], ["#era", "era"]])
+    for (const b of document.querySelectorAll(id + " button")) b.setAttribute("aria-pressed", b.dataset.v === String(st[k]));
+}
+const deal = () => ({sector: st.sector, buyer_type: st.buyer, consideration: st.cons, cvr: st.cvr ? 1 : 0, deal_value_bn: st.value, high_rate_era: +st.era});
+
+function quart(a, p) { const s = [...a].sort((x, y) => x - y), i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo); }
+
+function similar(d, k = 6) {
+  const g = DM.SECTOR_GROUP[d.sector];
+  return D.filter(x => x.use_in_model === 1).map(x => {
+    let s = x.sector === d.sector ? 0 : x.sector_group === g ? 1.5 : 3;
+    s += x.buyer_type === d.buyer_type ? 0 : 2;
+    s += x.consideration === d.consideration ? 0 : 2;
+    s += Number(x.cvr) === d.cvr ? 0 : 1;
+    s += Math.abs(Math.log(x.deal_value_bn) - Math.log(d.deal_value_bn)) * 0.6;
+    s += ((x.announce_date >= M.rate_hike_start) ? 1 : 0) === d.high_rate_era ? 0 : 0.5;
+    return {x, s};
+  }).sort((a, b) => a.s - b.s).slice(0, k).map(o => o.x);
+}
+
+function render() {
+  if (!M) return;
+  try { localStorage.setItem("dp-inputs", JSON.stringify(st)); } catch (e) {}
+  const d = deal(), p = DM.predict(M, d); last = p;
+  $("#big").textContent = f0(p.pct);
+  $("#mini").textContent = `Premium ${f0(p.pct)}, range ${f0(p.lo)} to ${f0(p.hi)}`;
+  $("#band80").innerHTML = `80% range <b class="num">${esc(f0(p.lo))} to ${esc(f0(p.hi))}</b>`;
+  const sims = similar(d), simP = sims.map(x => x.premium_pct);
+  $("#why").textContent = `Similar past deals paid a median ${f0(quart(simP, .5))}. Model error on unseen deals averages ${M.cv.ols.mae_pp.toFixed(0)} points.`;
+
+  const pool = D.filter(x => x.use_in_model === 1);
+  const sec = pool.filter(x => x.sector_group === DM.SECTOR_GROUP[d.sector]);
+  const lo = -10, hi = 150, X = v => ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100).toFixed(2) + "%";
+  const dots = (arr, col, focus) => arr.map(x => `<span class="dot"${focus ? ' tabindex="0"' : ""} style="left:${X(x.premium_pct)};background:${col}" data-tip="${esc(x.target)} (${esc(x.acquirer)}), ${esc(x.announce_date.slice(0, 4))}: ${esc(f0(x.premium_pct))}${x.premium_pct > hi ? " (off scale)" : ""}"></span>`).join("");
+  const iqr = (arr, col) => { const v = arr.map(x => x.premium_pct); return `<span class="bar" style="left:${X(quart(v, .25))};width:calc(${X(quart(v, .75))} - ${X(quart(v, .25))});background:${col}"></span><span class="tk" style="left:${X(quart(v, .5))}" data-tip="Median ${esc(f0(quart(v, .5)))}"></span>`; };
+  const grid = [0, 50, 100, 150].map(g => `<span class="grid0" style="left:${X(g)}"></span>`).join("");
+  const secName = DM.SECTOR_GROUP[d.sector] === "other" ? "Financials, energy, consumer, industrials" : SECT[d.sector];
+  $("#ff").innerHTML = [
+    [`<b>This deal</b>model, 50% and 80% range`, `<span class="bar" style="left:${X(p.lo)};width:calc(${X(p.hi)} - ${X(p.lo)});background:var(--acc-soft)"></span><span class="bar" style="left:${X(p.lo50)};width:calc(${X(p.hi50)} - ${X(p.lo50)});background:var(--acc)"></span><span class="tk" style="left:${X(p.pct)}" data-tip="Model estimate ${esc(f0(p.pct))}" tabindex="0"></span>`],
+    [`<b>${sims.length} similar deals</b>each dot is one deal`, dots(sims, "var(--acc)", true)],
+    [`<b>${esc(secName)}</b>${sec.length} deals, middle half`, iqr(sec, "var(--neu-soft)") + dots(sec, "var(--neu)")],
+    [`<b>All deals</b>${pool.length} deals, middle half`, iqr(pool, "var(--neu-soft)") + dots(pool, "var(--neu)")]
+  ].map(([n, t]) => `<div class="ffrow"><div class="nm">${n}</div><div class="trk">${grid}${t}</div></div>`).join("");
+  $("#axis").innerHTML = [0, 25, 50, 75, 100, 125, 150].map(g => `<span style="left:${X(g)}">${g}%</span>`).join("");
+
+  $("#sim").innerHTML = sims.map(x => `<li><span><a href="${esc(x.source_url)}" target="_blank" rel="noopener">${esc(x.target)}</a> <span class="mute">by ${esc(x.acquirer)}, ${esc(x.announce_date.slice(0, 4))}</span></span><b class="num">${esc(f0(x.premium_pct))}</b></li>`).join("");
+
+  const L = M.feature_labels, rows = [[`Base: $${M.value_center_bn}bn tech deal, strategic buyer, cash, pre-2022`, M.intercept]];
+  for (const f of M.features) { const c = M.coefficients[f] * p.x[f]; if (f === "log_value_c" ? Math.abs(c) > 0.001 : p.x[f]) rows.push([f === "log_value_c" ? `Deal size $${st.value}bn vs $${M.value_center_bn}bn typical` : L[f], c]); }
+  $("#contrib").innerHTML = rows.map(([n, c], i) => `<div><span>${esc(n)}</span><span class="num">${i ? "× " + Math.exp(c).toFixed(2) : "1 + " + (Math.exp(c) - 1).toFixed(2)}</span></div>`).join("") + `<div class="tot"><span>Predicted premium</span><span class="num">${esc(f0(p.pct))}</span></div>`;
+  renderPrice(); drawScatter(new Set(sims.map(x => x.deal_id)));
+}
+
+function renderPrice() {
+  const v = parseFloat($("#price").value);
+  if (!last || !(v > 0)) { $("#pxout").textContent = "Enter a price to see the implied offer per share."; return; }
+  const m = k => "$" + (v * (1 + last[k] / 100)).toFixed(2);
+  $("#pxout").innerHTML = `Implied offer <b class="num" style="color:var(--ink)">${esc(m("pct"))}</b> per share, 80% range <span class="num">${esc(m("lo"))} to ${esc(m("hi"))}</span>`;
+}
+
+function renderCoefs() {
+  const lo = -40, hi = 40, X = v => ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * 100).toFixed(2) + "%";
+  const ln2 = Math.log(2);
+  $("#coefs").innerHTML = M.coef_table.filter(r => r.feature !== "const").map(r => {
+    const k = r.feature === "log_value_c" ? ln2 : 1, e = v => 100 * (Math.exp(v * k) - 1);
+    const label = r.feature === "log_value_c" ? "Deal twice as large" : r.label;
+    const col = r.p_value < 0.10 ? "var(--acc)" : "var(--neu)";
+    const tipT = `${label}: ${sgn(e(r.coef))} (95% CI ${sgn(e(r.ci_low))} to ${sgn(e(r.ci_high))}), p = ${r.p_value.toFixed(3)}`;
+    return `<div class="crow"><span>${esc(label)}</span><div class="trk" style="color:${col}"><span class="zero" style="left:${X(0)}"></span><span class="ci" style="left:${X(e(r.ci_low))};width:calc(${X(e(r.ci_high))} - ${X(e(r.ci_low))})"></span><span class="cdot" tabindex="0" style="left:${X(e(r.coef))}" data-tip="${esc(tipT)}"></span></div><span class="cval num"><b>${esc(sgn(e(r.coef)))}</b> <span class="mute">p ${r.p_value < 0.001 ? "<.001" : r.p_value.toFixed(r.p_value < 0.01 ? 3 : 2)}</span></span></div>`;
+  }).join("");
+  $("#caxis").innerHTML = [-40, -20, 0, 20, 40].map(g => `<span style="left:${X(g)}">${g > 0 ? "+" : ""}${g}%</span>`).join("");
+  $("#coefnote").textContent = `Fitted on ${M.n_deals} deals. In-sample R² ${M.fit.r2_in_sample.toFixed(2)}, adjusted ${M.fit.adj_r2.toFixed(2)}. Paying in stock and deal size are the clearest effects; sector, buyer type and the rate era point the expected way but are not precisely estimated with this sample.`;
+
+  const names = {baseline_median: "Always the median", baseline_sector: "Sector median", ols: "Regression (used here)", gbm: "Gradient boosting"};
+  const mx = Math.max(...Object.values(M.cv).map(r => r.mae_pp));
+  $("#models").innerHTML = Object.entries(M.cv).map(([k, r]) => `<div class="mrow"><span>${esc(names[k] || k)}</span><span class="mbar" style="width:${(r.mae_pp / mx * 100).toFixed(1)}%;${k === "ols" ? "background:var(--acc)" : ""}" data-tip="${esc(names[k] || k)}: mean error ${r.mae_pp.toFixed(1)} pts, R² ${r.r2_log.toFixed(2)}" tabindex="0"></span><b class="num" style="text-align:right">${r.mae_pp.toFixed(1)}</b></div>`).join("");
+}
+
+let simIds = new Set();
+function drawScatter(ids) {
+  if (ids) simIds = ids;
+  const s = $("#sv"), W = s.clientWidth, H = s.clientHeight;
+  if (!M || !W) return;
+  const pts = D.filter(x => x.use_in_model === 1 && x.pred_ols_pct != null);
+  const m = {l: 40, r: 14, t: 10, b: 34}, top = 150, sx = v => m.l + Math.min(v, top) / top * (W - m.l - m.r), sy = v => H - m.b - Math.min(v, top) / top * (H - m.t - m.b);
+  const ticks = W < 520 ? [0, 50, 100, 150] : [0, 25, 50, 75, 100, 125, 150];
+  let g = ticks.map(t => `<line x1="${sx(t)}" x2="${sx(t)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--rule)"/><line x1="${m.l}" x2="${W - m.r}" y1="${sy(t)}" y2="${sy(t)}" stroke="var(--rule)"/><text x="${sx(t)}" y="${H - m.b + 16}" text-anchor="middle">${t}%</text><text x="${m.l - 6}" y="${sy(t) + 4}" text-anchor="end">${t}%</text>`).join("");
+  g += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(top)}" y2="${sy(top)}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+  g += `<text x="${W - m.r}" y="${H - 4}" text-anchor="end">Predicted premium →</text><text x="${m.l + 4}" y="${m.t + 12}">Actual ↑</text>`;
+  const ord = [...pts].sort((a, b) => simIds.has(a.deal_id) - simIds.has(b.deal_id));
+  g += ord.map(x => { const on = simIds.has(x.deal_id); return `<circle cx="${sx(x.pred_ols_pct)}" cy="${sy(x.premium_pct)}" r="${on ? 6 : 4.5}" fill="${on ? "var(--acc)" : "var(--neu)"}" stroke="var(--panel)" stroke-width="2" tabindex="0" data-tip="${esc(x.target)}: actual ${esc(f0(x.premium_pct))}, predicted ${esc(f0(x.pred_ols_pct))}${x.premium_pct > top ? " (actual off scale)" : ""}"/>`; }).join("");
+  s.innerHTML = g;
+}
+const scatObs = new ResizeObserver(() => drawScatter());
+scatObs.observe($("#scat"));
+
+let sortK = "announce_date", sortDir = -1, chip = "all";
+function renderTable() {
+  const q = $("#q").value.trim().toLowerCase();
+  const rows = D.filter(x => (chip === "all" || x.sector === chip) && (!q || (x.target + " " + x.acquirer).toLowerCase().includes(q)))
+    .sort((a, b) => { const A = a[sortK], B = b[sortK]; return (A == null) - (B == null) || (A < B ? -1 : A > B ? 1 : 0) * sortDir; });
+  $("#tbl tbody").innerHTML = rows.map(x => `<tr class="${x.use_in_model ? "" : "ex"}"><td data-l="Announced" class="num">${esc(x.announce_date)}</td><td data-l="Target"><b>${esc(x.target)}</b>${x.use_in_model ? "" : ' <span class="mute">(not in model)</span>'}</td><td data-l="Buyer">${esc(x.acquirer)} <span class="mute">${x.buyer_type === "financial" ? "PE" : ""}</span></td><td data-l="Sector">${esc(SECT[x.sector] || x.sector)}</td><td data-l="Paid in">${esc(x.consideration)}${x.cvr ? " + CVR" : ""}</td><td data-l="Value $bn" class="r num">${esc(x.deal_value_bn)}</td><td data-l="Premium" class="r num"><b>${esc(f0(x.premium_pct))}</b></td><td data-l="Model" class="r num mute">${x.pred_ols_pct == null ? "–" : esc(f0(x.pred_ols_pct))}</td><td data-l="Measured vs"${x.notes ? ` data-tip="${esc(x.notes)}" tabindex="0"` : ""}>${esc(x.premium_basis.replace(/_/g, " "))}${x.notes ? "\u00a0ⓘ" : ""}</td><td data-l="Source"><a href="${esc(x.source_url)}" target="_blank" rel="noopener">Link</a></td></tr>`).join("");
+  $("#count").textContent = `${rows.length} of ${D.length} deals`;
+}
+
+function bind() {
+  $("#sector").addEventListener("change", e => { st.sector = e.target.value; render(); });
+  for (const [id, k] of [["#buyer", "buyer"], ["#cons", "cons"], ["#era", "era"]])
+    $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; st[k] = b.dataset.v; syncForm(); render(); });
+  $("#size").addEventListener("input", e => { st.value = fromSlider(+e.target.value); $("#sizen").value = st.value; render(); });
+  $("#sizen").addEventListener("change", e => { const v = Math.min(100, Math.max(0.05, +e.target.value || DEF.value)); st.value = v; syncForm(); render(); });
+  $("#cvr").addEventListener("change", e => { st.cvr = e.target.checked; render(); });
+  $("#price").addEventListener("input", renderPrice);
+  $("#presets").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; st = {...PRESETS[b.dataset.p]}; syncForm(); render(); });
+  $("#reset").addEventListener("click", () => { st = {...DEF}; $("#price").value = ""; syncForm(); render(); });
+  $("#form").addEventListener("submit", e => e.preventDefault());
+  $("#copy").addEventListener("click", async () => {
+    if (!last) return;
+    const t = `Predicted takeover premium ${f0(last.pct)} (80% range ${f0(last.lo)} to ${f0(last.hi)}) for a ${SECT[st.sector]} target, ${st.buyer === "financial" ? "PE sponsor" : "strategic"} buyer, paid in ${st.cons}, $${st.value}bn${st.cvr ? ", with CVR" : ""}.`;
+    try { await navigator.clipboard.writeText(t); $("#copied").textContent = "Copied"; } catch (e) { $("#copied").textContent = "Copy blocked here"; }
+    setTimeout(() => { $("#copied").textContent = ""; }, 2000);
+  });
+  $("#q").addEventListener("input", renderTable);
+  $("#chips").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; chip = b.dataset.s; for (const c of document.querySelectorAll("#chips button")) c.setAttribute("aria-pressed", c === b); renderTable(); });
+  for (const b of document.querySelectorAll("#tbl th button")) b.addEventListener("click", () => { const k = b.dataset.k; sortDir = sortK === k ? -sortDir : (k === "premium_pct" || k === "deal_value_bn" ? -1 : 1); sortK = k; renderTable(); });
+}
+
+async function boot() {
+  try {
+    const [m, d] = await Promise.all(["model.json", "deals.json"].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); })));
+    M = m; D = d;
+  } catch (e) {
+    $("#stamp").innerHTML = '<span class="err">Could not load model.json and deals.json.</span> Serve this folder over HTTP (python -m http.server) rather than opening the file directly.';
+    return;
+  }
+  $("#stamp").innerHTML = `${esc(M.n_deals)} deals, ${esc(M.date_range[0].slice(0, 4))} to ${esc(M.date_range[1].slice(0, 4))}<br>Model trained ${esc(M.trained_at.slice(0, 10))}`;
+  const secs = [...new Set(D.map(x => x.sector))];
+  $("#chips").innerHTML = `<button aria-pressed="true" data-s="all">All</button>` + secs.map(s => `<button aria-pressed="false" data-s="${esc(s)}">${esc(SECT[s] || s)}</button>`).join("");
+  syncForm(); bind(); renderCoefs(); render(); renderTable();
+}
+boot();
+}
+</script>
+</body>
+</html>

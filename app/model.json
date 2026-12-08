@@ -1,0 +1,209 @@
+{
+ "schema": 1,
+ "package_version": "1.0.0",
+ "trained_at": "2026-12-08T21:14:26Z",
+ "target": "log(1 + premium_pct/100)",
+ "n_deals": 93,
+ "date_range": [
+  "2018-10-10",
+  "2025-12-21"
+ ],
+ "value_center_log": 1.931521,
+ "value_center_bn": 6.9,
+ "value_range_bn": [
+  0.047,
+  72.0
+ ],
+ "rate_hike_start": "2022-03-16",
+ "features": [
+  "sector_biopharma",
+  "sector_healthcare",
+  "sector_other",
+  "buyer_financial",
+  "consideration_stock",
+  "consideration_mixed",
+  "has_cvr",
+  "log_value_c",
+  "high_rate_era"
+ ],
+ "feature_labels": {
+  "sector_biopharma": "Target is biopharma (vs tech)",
+  "sector_healthcare": "Target is other healthcare (vs tech)",
+  "sector_other": "Target is financials / energy / consumer (vs tech)",
+  "buyer_financial": "Buyer is a private equity sponsor",
+  "consideration_stock": "Paid all in stock (vs cash)",
+  "consideration_mixed": "Paid in cash and stock (vs cash)",
+  "has_cvr": "Includes a contingent value right",
+  "log_value_c": "Deal size: per 1 log-unit (≈2.7x) larger",
+  "high_rate_era": "Announced after March 2022 rate hikes"
+ },
+ "intercept": 0.415473,
+ "coefficients": {
+  "sector_biopharma": 0.092707,
+  "sector_healthcare": -0.063587,
+  "sector_other": 0.075828,
+  "buyer_financial": -0.089723,
+  "consideration_stock": -0.262646,
+  "consideration_mixed": -0.057602,
+  "has_cvr": 0.130768,
+  "log_value_c": -0.043275,
+  "high_rate_era": -0.054225
+ },
+ "coef_table": [
+  {
+   "feature": "const",
+   "label": "Intercept",
+   "coef": 0.4155,
+   "std_err": 0.0607,
+   "p_value": 0.0,
+   "ci_low": 0.2965,
+   "ci_high": 0.5345,
+   "effect_pct": 51.5
+  },
+  {
+   "feature": "sector_biopharma",
+   "label": "Target is biopharma (vs tech)",
+   "coef": 0.0927,
+   "std_err": 0.0504,
+   "p_value": 0.0659,
+   "ci_low": -0.0061,
+   "ci_high": 0.1915,
+   "effect_pct": 9.7
+  },
+  {
+   "feature": "sector_healthcare",
+   "label": "Target is other healthcare (vs tech)",
+   "coef": -0.0636,
+   "std_err": 0.0527,
+   "p_value": 0.2279,
+   "ci_low": -0.1669,
+   "ci_high": 0.0398,
+   "effect_pct": -6.2
+  },
+  {
+   "feature": "sector_other",
+   "label": "Target is financials / energy / consumer (vs tech)",
+   "coef": 0.0758,
+   "std_err": 0.0717,
+   "p_value": 0.2902,
+   "ci_low": -0.0647,
+   "ci_high": 0.2164,
+   "effect_pct": 7.9
+  },
+  {
+   "feature": "buyer_financial",
+   "label": "Buyer is a private equity sponsor",
+   "coef": -0.0897,
+   "std_err": 0.0482,
+   "p_value": 0.0628,
+   "ci_low": -0.1842,
+   "ci_high": 0.0048,
+   "effect_pct": -8.6
+  },
+  {
+   "feature": "consideration_stock",
+   "label": "Paid all in stock (vs cash)",
+   "coef": -0.2626,
+   "std_err": 0.0848,
+   "p_value": 0.002,
+   "ci_low": -0.4289,
+   "ci_high": -0.0964,
+   "effect_pct": -23.1
+  },
+  {
+   "feature": "consideration_mixed",
+   "label": "Paid in cash and stock (vs cash)",
+   "coef": -0.0576,
+   "std_err": 0.062,
+   "p_value": 0.3532,
+   "ci_low": -0.1792,
+   "ci_high": 0.064,
+   "effect_pct": -5.6
+  },
+  {
+   "feature": "has_cvr",
+   "label": "Includes a contingent value right",
+   "coef": 0.1308,
+   "std_err": 0.0773,
+   "p_value": 0.0907,
+   "ci_low": -0.0208,
+   "ci_high": 0.2823,
+   "effect_pct": 14.0
+  },
+  {
+   "feature": "log_value_c",
+   "label": "Deal size: per 1 log-unit (≈2.7x) larger",
+   "coef": -0.0433,
+   "std_err": 0.0115,
+   "p_value": 0.0002,
+   "ci_low": -0.0659,
+   "ci_high": -0.0207,
+   "effect_pct": -4.2
+  },
+  {
+   "feature": "high_rate_era",
+   "label": "Announced after March 2022 rate hikes",
+   "coef": -0.0542,
+   "std_err": 0.0517,
+   "p_value": 0.2942,
+   "ci_low": -0.1555,
+   "ci_high": 0.0471,
+   "effect_pct": -5.3
+  }
+ ],
+ "fit": {
+  "r2_in_sample": 0.4532,
+  "adj_r2": 0.394,
+  "resid_sd_log": 0.1555
+ },
+ "interval": {
+  "method": "Out-of-fold OLS errors from repeated 5-fold CV; band = 10th to 90th percentile",
+  "q10": -0.208,
+  "q25": -0.1035,
+  "q50": -0.0119,
+  "q75": 0.0926,
+  "q90": 0.1913
+ },
+ "cv": {
+  "baseline_median": {
+   "mae_pp": 23.814,
+   "mae_pp_sd": 0.361,
+   "median_ae_pp": 15.593,
+   "r2_log": -0.085,
+   "r2_log_sd": 0.031
+  },
+  "baseline_sector": {
+   "mae_pp": 20.706,
+   "mae_pp_sd": 0.523,
+   "median_ae_pp": 14.091,
+   "r2_log": 0.177,
+   "r2_log_sd": 0.034
+  },
+  "ols": {
+   "mae_pp": 19.356,
+   "mae_pp_sd": 0.48,
+   "median_ae_pp": 14.172,
+   "r2_log": 0.321,
+   "r2_log_sd": 0.03
+  },
+  "gbm": {
+   "mae_pp": 21.599,
+   "mae_pp_sd": 0.761,
+   "median_ae_pp": 14.97,
+   "r2_log": 0.187,
+   "r2_log_sd": 0.048
+  }
+ },
+ "gbm_importance": {
+  "sector_biopharma": 0.3447,
+  "sector_healthcare": 0.0023,
+  "sector_other": 0.018,
+  "buyer_financial": 0.0515,
+  "consideration_stock": 0.0713,
+  "consideration_mixed": 0.0006,
+  "has_cvr": 0.0167,
+  "log_value_c": 0.4843,
+  "high_rate_era": 0.0107
+ },
+ "cv_rank_deficient_folds": 0
+}

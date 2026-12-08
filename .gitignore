@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+data/scraped_candidates.csv
+.pytest_cache/

@@ -1,0 +1,24 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: actions/setup-node@v4   # the parity test runs the web app's model code in Node
+        with:
+          node-version: "20"
+      - run: pip install -e ".[dev]"
+      - run: python -m pytest -q
+      - name: Training runs end to end
+        run: |
+          python -m dealpremium train --out-dir /tmp/app --report /tmp/model_report.md
+          python -m dealpremium predict --sector tech --buyer financial --consideration cash --value 5

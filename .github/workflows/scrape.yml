@@ -1,0 +1,51 @@
+name: Scrape EDGAR
+
+# Pulls candidate deals from SEC merger filings on GitHub's servers, so you don't
+# need to run anything locally. SEC requires a contact email in every request:
+# add it once under Settings > Secrets and variables > Actions as SEC_CONTACT_EMAIL.
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "First quarter, e.g. 2024Q1"
+        required: true
+        default: "2024Q1"
+      to:
+        description: "Last quarter, e.g. 2024Q4"
+        required: true
+        default: "2024Q4"
+      limit:
+        description: "Stop after this many filings (0 = no limit)"
+        required: true
+        default: "40"
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e .
+      - name: Check the contact secret is set
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: |
+          if [ -z "$SEC_CONTACT_EMAIL" ]; then
+            echo "::error::Add a SEC_CONTACT_EMAIL repository secret first (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+      - name: Scrape
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: |
+          python -m dealpremium scrape --email "$SEC_CONTACT_EMAIL" \
+            --from "${{ inputs.from }}" --to "${{ inputs.to }}" --limit "${{ inputs.limit }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scraped-candidates-${{ inputs.from }}-${{ inputs.to }}
+          path: data/scraped_candidates.csv
