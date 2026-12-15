@@ -14,6 +14,8 @@ pre-deal share price the offer lands. It comes in three parts:
 3. **A web app** (`app/index.html`) that loads the fitted coefficients at runtime and prices a deal live,
    with a football-field chart against comparable transactions.
 
+**Write-up: [What drives takeover premiums? Evidence from 93 US deals](reports/what_drives_premiums.md)**
+
 ## Headline results
 
 Out-of-sample error from repeated 5-fold cross-validation (20 repeats, 93 deals):
