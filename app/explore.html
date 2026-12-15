@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Takeover premium explorer</title>
+<meta name="claude:search" content="An interactive explorer of US public-company takeover premiums from 2018 to 2025. Filter announced deals by sector, buyer type, payment method, year and size, and see the median premium, a scatter of premium against deal size, and bar charts by sector, year and payment method update live, with a sortable table linking each deal to its source. Quiet banker's comps-page style on a stone background with one brick accent, like an M&A league table or deal database.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+/* Same look as the predictor (index.html): stone ground, white panels, black ink, one brick accent */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#221f1c);--ink:light-dark(#141210,#efeae4);--mute:light-dark(#5e5852,#a8a097);--rule:light-dark(#d4cfc8,#3a3530);--acc:light-dark(#c8371e,#e8573c);--neu:light-dark(#8a847c,#8f877e);--neu-soft:light-dark(#e4e0da,#36312c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(22px,2.6vw,28px);font-weight:800}
+a{color:inherit}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+.mute{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:4px;font-size:13px;line-height:1.35;max-width:260px;opacity:0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;margin-bottom:20px}
+h1{font-size:clamp(30px,4.4vw,48px);font-weight:800}
+h1 em{font-style:normal;color:var(--acc)}
+.lede{max-width:64ch;margin:10px 0 0;font-size:17px}
+.nav{font-size:15px;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.kpis div{background:var(--panel);padding:14px 16px}
+.kpis b{display:block;font-size:clamp(24px,3vw,34px);font-weight:800;line-height:1.1}
+.kpis span{font-size:13px;color:var(--mute)}
+.kpis div:first-child b{color:var(--acc)}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis div:first-child{grid-column:1/-1}}
+</style>
+<section class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1 id="headline">Loading deals…</h1>
+    <p class="lede">How much above the market price do buyers pay for US public companies? Filter 94 announced takeovers from 2018 to 2025 and every figure and chart below updates.</p>
+   </div>
+   <a class="nav" href="./">Price a deal in the predictor →</a>
+  </div>
+  <div class="kpis" id="kpis"></div>
+ </div>
+</section>
+
+<style>
+.filters{padding:16px 18px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px 24px}
+.filters .full{grid-column:1/-1}
+.lab{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.btn{font:inherit;font-size:13px;min-height:40px;padding:4px 12px;border-radius:20px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btn{border-radius:4px}
+select,input{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--rule);border-radius:4px;background:var(--panel);color:var(--ink);min-height:44px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+@media(max-width:860px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .wide{grid-column:1/-1}}
+@media(max-width:520px){.filters{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <div class="panel filters" id="filters">
+   <div class="wide"><span class="lab">Sector</span><div class="chips" data-f="sector"></div></div>
+   <div><span class="lab">Buyer</span><div class="chips" data-f="buyer_type"></div></div>
+   <div><span class="lab">Paid in</span><div class="chips" data-f="consideration"></div></div>
+   <div><span class="lab">Announced</span><div class="pair"><select id="y0" aria-label="From year"></select><span class="mute">to</span><select id="y1" aria-label="To year"></select></div></div>
+   <div><span class="lab">Deal value, $bn</span><div class="pair"><input type="number" id="v0" min="0" step="0.1" placeholder="Any" aria-label="Minimum deal value"><span class="mute">to</span><input type="number" id="v1" min="0" step="0.1" placeholder="Any" aria-label="Maximum deal value"></div></div>
+   <div><span class="lab">Search</span><input type="search" id="q" placeholder="Target or buyer"></div>
+   <div class="full acts"><span class="mute" id="count" style="font-size:14px"></span><button class="btn" id="clear">Clear filters</button></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.charts{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+.charts .panel{padding:18px 20px}
+.charts h3{font-size:16px;margin-bottom:4px}
+.note{font-size:14px;margin:6px 0 0}
+.fig{position:relative;height:340px;margin-top:10px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12px "Schibsted Grotesk",system-ui,sans-serif;fill:var(--mute)}
+.bars{margin-top:10px}
+.brow{display:grid;grid-template-columns:minmax(0,110px) minmax(0,1fr) 92px;gap:10px;align-items:center;min-height:34px;font-size:14px}
+.btrk{height:14px;background:var(--neu-soft);border-radius:0 3px 3px 0}
+.bbar{height:14px;background:var(--neu);border-radius:0 3px 3px 0}
+.brow.hi .bbar{background:var(--acc)}
+.bval{text-align:right}
+.grp+.grp{margin-top:18px}
+@media(max-width:900px){.charts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="wrap charts">
+  <div class="panel">
+   <h3>Premium against deal size</h3>
+   <p class="note mute">Each dot is a deal. Brick dots match your filters; grey ones don't. Bigger deals tend to pay smaller premiums.</p>
+   <div class="fig" id="fig"><svg id="sv" role="img" aria-label="Scatter of takeover premium against deal value"></svg></div>
+  </div>
+  <div class="panel">
+   <h3>Median premium by group</h3>
+   <p class="note mute">For the filtered deals. Deal counts in brackets; groups with fewer than 3 deals are noisy.</p>
+   <div class="bars" id="bars"></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 10px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:13px;padding:10px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+th button{font:inherit;font-weight:700;background:none;border:0;color:inherit;cursor:pointer;padding:0;min-height:32px}
+th button[data-dir]::after{content:attr(data-dir);margin-left:4px}
+td{padding:8px;border-bottom:1px solid var(--rule);vertical-align:top}
+td.r,th.r{text-align:right}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+.method{font-size:14px;margin-top:14px;max-width:80ch}
+</style>
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <div class="tools"><h2>Deals</h2><button class="btn" id="copy">Copy filtered deals as CSV</button></div>
+  <div class="panel scroll"><table class="stack" id="tbl"><thead><tr>
+   <th><button data-k="announce_date">Announced</button></th><th><button data-k="target">Target</button></th><th><button data-k="acquirer">Buyer</button></th>
+   <th><button data-k="sector">Sector</button></th><th><button data-k="buyer_type">Buyer type</button></th><th><button data-k="consideration">Paid in</button></th>
+   <th class="r"><button data-k="deal_value_bn">Value $bn</button></th><th class="r"><button data-k="premium_pct">Premium</button></th><th>Source</th></tr></thead><tbody></tbody></table></div>
+  <p class="method mute">Premiums are the headline figures the parties announced, mostly against the last close before the deal or before leaks, so the bases differ a little. Each row links to where the number came from. The data and the code that built it are on <a href="https://github.com/rimarusama/ma-premium-predictor">GitHub</a>.</p>
+ </div>
+</section>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap=s=>{s=String(s);return s.charAt(0).toUpperCase()+s.slice(1)};
+const LABEL={strategic:"Company",financial:"Private equity",biopharma:"Biopharma",tech:"Tech",cash:"Cash",stock:"Stock",mixed:"Cash and stock"};
+const lab=v=>LABEL[v]||cap(v);
+const median=a=>{if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const fmt=(n,d=0)=>Number.isFinite(n)?n.toFixed(d):"–";
+const money=n=>n>=1?"$"+fmt(n,1)+"bn":"$"+fmt(n*1000,0)+"m";
+
+let all=[],sortK="announce_date",sortDir=-1;
+const sel={sector:new Set(),buyer_type:new Set(),consideration:new Set()};
+
+function filtered(){
+  const y0=+$("#y0").value,y1=+$("#y1").value,v0=parseFloat($("#v0").value),v1=parseFloat($("#v1").value),q=$("#q").value.trim().toLowerCase();
+  return all.filter(d=>{
+    for(const k in sel)if(sel[k].size&&!sel[k].has(d[k]))return false;
+    const y=+d.announce_date.slice(0,4);
+    if(y<y0||y>y1)return false;
+    if(Number.isFinite(v0)&&d.deal_value_bn<v0)return false;
+    if(Number.isFinite(v1)&&d.deal_value_bn>v1)return false;
+    if(q&&!(d.target+" "+d.acquirer).toLowerCase().includes(q))return false;
+    return true;
+  });
+}
+
+function update(){
+  const f=filtered(),p=f.map(d=>d.premium_pct),v=f.map(d=>d.deal_value_bn),med=median(p);
+  $("#headline").innerHTML=f.length?`Buyers paid a median <em>${fmt(med)}%</em> premium`:"No deals match these filters";
+  const kp=[[fmt(med)+"%","Median premium"],[fmt(p.reduce((a,b)=>a+b,0)/(p.length||1))+"%","Average premium"],[f.length+" of "+all.length,"Deals"],[f.length?money(median(v)):"–","Median deal value"],[f.length?"$"+fmt(v.reduce((a,b)=>a+b,0),0)+"bn":"–","Total value"]];
+  $("#kpis").innerHTML=kp.map(k=>`<div><b class="num">${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join("");
+  $("#count").textContent=`${f.length} of ${all.length} deals shown`;
+  bars(f);table(f);scatter(f);
+}
+
+function bars(f){
+  const groups=[["By sector","sector"],["By year",d=>d.announce_date.slice(0,4)],["By buyer","buyer_type"],["Paid in","consideration"]];
+  const overall=median(f.map(d=>d.premium_pct));
+  let html="",rows=[];
+  for(const[title,key]of groups){
+    const get=typeof key==="function"?key:d=>d[key],m=new Map();
+    for(const d of f){const g=get(d);if(!m.has(g))m.set(g,[]);m.get(g).push(d.premium_pct)}
+    let r=[...m].map(([g,a])=>({g,n:a.length,med:median(a)}));
+    r.sort(typeof key==="function"?(a,b)=>a.g.localeCompare(b.g):(a,b)=>b.med-a.med);
+    rows.push(...r);
+    html+=`<div class="grp"><span class="lab">${title}</span>${r.map(x=>`<div class="brow${x.med>overall?" hi":""}"><span>${esc(typeof key==="function"?x.g:lab(x.g))}</span><div class="btrk"><div class="bbar" data-v="${x.med}"></div></div><span class="bval num">${fmt(x.med)}% <span class="mute">(${x.n})</span></span></div>`).join("")}</div>`;
+  }
+  $("#bars").innerHTML=f.length?html+`<p class="note mute">Brick bars are above the filtered median of ${fmt(overall)}%.</p>`:`<p class="mute">Nothing to show.</p>`;
+  const max=Math.max(1,...rows.map(x=>x.med));
+  for(const b of document.querySelectorAll(".bbar"))b.style.width=Math.max(0,b.dataset.v/max*100)+"%";
+}
+
+function table(f){
+  const rows=[...f].sort((a,b)=>{const x=a[sortK],y=b[sortK];return(typeof x==="number"?x-y:String(x).localeCompare(String(y)))*sortDir});
+  const H=["Announced","Target","Buyer","Sector","Buyer type","Paid in","Value $bn","Premium","Source"];
+  $("#tbl tbody").innerHTML=rows.map(d=>{
+    const src=/^https:\/\//.test(d.source_url)?`<a href="${esc(d.source_url)}" target="_blank" rel="noopener">Link</a>`:"–";
+    const c=[esc(d.announce_date),`<b>${esc(d.target)}</b>${d.cvr?' <span class="mute">+ CVR</span>':""}`,esc(d.acquirer),esc(lab(d.sector)),esc(lab(d.buyer_type)),esc(lab(d.consideration)),`<span class="num">${fmt(d.deal_value_bn,2)}</span>`,`<b class="num">${fmt(d.premium_pct,1)}%</b>`,src];
+    return"<tr>"+c.map((x,i)=>`<td data-l="${H[i]}"${i===6||i===7?' class="r"':""}>${x}</td>`).join("")+"</tr>";
+  }).join("");
+  for(const b of document.querySelectorAll("th button")){if(b.dataset.k===sortK)b.dataset.dir=sortDir>0?"↑":"↓";else delete b.dataset.dir}
+}
+
+const sv=$("#sv"),tip=$("#tip");
+let lastF=[];
+function scatter(f){
+  lastF=f;
+  const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
+  const L=44,R=12,T=10,B=34,inF=new Set(f.map(d=>d.deal_id));
+  const lx=Math.log10,xmin=lx(.04),xmax=lx(100),ymax=Math.ceil(Math.max(...all.map(d=>d.premium_pct))/50)*50;
+  const X=v=>L+(lx(v)-xmin)/(xmax-xmin)*(W-L-R),Y=v=>T+(1-v/ymax)*(H-T-B);
+  let s="";
+  for(let y=0;y<=ymax;y+=50)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--rule)"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${y}%</text>`;
+  for(const[v,t]of[[.1,"$100m"],[1,"$1bn"],[10,"$10bn"],[100,"$100bn"]])s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="var(--rule)"/><text x="${X(v)}" y="${H-B+18}" text-anchor="middle">${t}</text>`;
+  const med=median(f.map(d=>d.premium_pct));
+  if(f.length)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(med)}" y2="${Y(med)}" stroke="var(--acc)" stroke-dasharray="4 4"/><text x="${W-R}" y="${Y(med)-6}" text-anchor="end" style="fill:var(--acc)">median ${fmt(med)}%</text>`;
+  const ord=[...all].sort((a,b)=>inF.has(a.deal_id)-inF.has(b.deal_id));
+  for(const d of ord){const on=inF.has(d.deal_id);s+=`<circle cx="${X(d.deal_value_bn)}" cy="${Y(d.premium_pct)}" r="${on?6:4}" fill="${on?"var(--acc)":"var(--neu)"}" fill-opacity="${on?.85:.3}" stroke="var(--panel)" data-id="${d.deal_id}" tabindex="${on?0:-1}"/>`}
+  sv.innerHTML=s;
+}
+const byId=id=>all.find(d=>d.deal_id==id);
+function showTip(c,x,y){const d=byId(c.dataset.id);if(!d)return;tip.innerHTML=`<b>${esc(d.target)}</b><br>by ${esc(d.acquirer)}, ${esc(d.announce_date.slice(0,4))}<br>${fmt(d.premium_pct,1)}% premium · ${money(d.deal_value_bn)}`;tip.style.left=Math.min(x+12,innerWidth-270)+"px";tip.style.top=y+12+"px";tip.style.opacity=1}
+sv.addEventListener("pointermove",e=>{const c=e.target.closest("circle");if(c)showTip(c,e.clientX,e.clientY);else tip.style.opacity=0});
+sv.addEventListener("pointerleave",()=>tip.style.opacity=0);
+sv.addEventListener("focusin",e=>{const c=e.target.closest("circle");if(c){const r=c.getBoundingClientRect();showTip(c,r.right,r.bottom)}});
+sv.addEventListener("focusout",()=>tip.style.opacity=0);
+const ro=new ResizeObserver(()=>scatter(lastF));ro.observe(sv);
+
+function chips(){
+  for(const box of document.querySelectorAll(".chips[data-f]")){
+    const k=box.dataset.f,vals=[...new Set(all.map(d=>d[k]))].sort((a,b)=>all.filter(d=>d[k]===b).length-all.filter(d=>d[k]===a).length);
+    box.innerHTML=vals.map(v=>`<button type="button" data-v="${esc(v)}" aria-pressed="false">${esc(lab(v))}</button>`).join("");
+    box.onclick=e=>{const b=e.target.closest("button");if(!b)return;const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",on);on?sel[k].add(b.dataset.v):sel[k].delete(b.dataset.v);update()};
+  }
+}
+function years(){
+  const ys=[...new Set(all.map(d=>+d.announce_date.slice(0,4)))].sort();
+  const o=ys.map(y=>`<option>${y}</option>`).join("");
+  $("#y0").innerHTML=o;$("#y1").innerHTML=o;$("#y0").value=ys[0];$("#y1").value=ys.at(-1);
+}
+for(const id of["#y0","#y1"])$(id).onchange=update;
+for(const id of["#v0","#v1","#q"])$(id).oninput=update;
+$("#clear").onclick=()=>{for(const k in sel)sel[k].clear();for(const b of document.querySelectorAll(".chips button"))b.setAttribute("aria-pressed","false");$("#v0").value=$("#v1").value=$("#q").value="";years();update()};
+for(const b of document.querySelectorAll("th button"))b.onclick=()=>{const k=b.dataset.k;sortDir=k===sortK?-sortDir:(["premium_pct","deal_value_bn","announce_date"].includes(k)?-1:1);sortK=k;table(filtered())};
+$("#copy").onclick=async()=>{
+  const cols=["announce_date","target","acquirer","sector","buyer_type","consideration","cvr","deal_value_bn","premium_pct","premium_basis","source_url"];
+  const q=v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v;
+  const csv=[cols.join(","),...filtered().map(d=>cols.map(c=>q(d[c]??"")).join(","))].join("\n");
+  try{await navigator.clipboard.writeText(csv);$("#copy").textContent="Copied"}catch(e){$("#copy").textContent="Copy blocked here"}
+  setTimeout(()=>$("#copy").textContent="Copy filtered deals as CSV",2000);
+};
+
+fetch("deals.json").then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+  all=d.filter(x=>Number.isFinite(x.premium_pct)&&x.deal_value_bn>0);
+  chips();years();update();
+}).catch(()=>{$("#headline").textContent="Could not load the deals"});
+}
+</script>
+</body>
+</html>
